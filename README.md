@@ -1,29 +1,42 @@
 # Task Manager Backend
 
-Java Spring Boot backend для управления задачами с JWT authentication, PostgreSQL, Spring Data JPA и Kafka audit log.
+Spring Boot backend for task management with JWT authentication, PostgreSQL, Spring Data JPA, Kafka events, and audit logs.
 
-## Возможности
+## Features
 
-- Регистрация и логин пользователей.
+- User registration and login.
 - JWT authentication.
-- CRUD для задач текущего пользователя.
-- Статусы задач: `TO_DO`, `DOING`, `DONE`.
-- Kafka events в topic `task-events`.
-- Kafka consumer сохраняет audit logs в PostgreSQL.
-- Пользователь видит и изменяет только свои задачи.
+- CRUD operations for the current user's tasks.
+- Task statuses: `TO_DO`, `DOING`, `DONE`.
+- Kafka events in the `task-events` topic.
+- Kafka consumer that stores audit logs in PostgreSQL.
+- Users can view and modify only their own tasks.
 
-## Запуск PostgreSQL и Kafka
+## Tech Stack
+
+- Java 17
+- Spring Boot 4.1
+- Spring Security
+- Spring Data JPA
+- PostgreSQL
+- Apache Kafka
+- Docker Compose
+- Maven Wrapper
+
+## Run Infrastructure
+
+Start PostgreSQL and Kafka:
 
 ```bash
 docker compose up -d
 ```
 
-Docker Compose поднимает:
+Docker Compose starts:
 
 - PostgreSQL: `localhost:5432`
 - Kafka: `localhost:9092`
 
-База по умолчанию:
+Default local database settings:
 
 ```text
 database: task_manager
@@ -31,23 +44,43 @@ username: postgres
 password: postgres
 ```
 
-## Запуск приложения
+You can override local values with a `.env` file. Use `.env.example` as a template.
 
-Нужен JDK 17.
+## Run Application
 
-```bash
-./mvnw spring-boot:run
-```
+JDK 17 is required.
 
-На Windows:
+On Windows:
 
 ```bash
 mvnw.cmd spring-boot:run
 ```
 
-Приложение стартует на `http://localhost:8080`.
+On Linux/macOS:
 
-## Auth endpoints
+```bash
+./mvnw spring-boot:run
+```
+
+The application starts at:
+
+```text
+http://localhost:8080
+```
+
+## Run Tests
+
+```bash
+mvnw.cmd test
+```
+
+On Linux/macOS:
+
+```bash
+./mvnw test
+```
+
+## Auth API
 
 ### Register
 
@@ -60,7 +93,7 @@ mvnw.cmd spring-boot:run
 }
 ```
 
-Ответ:
+Response:
 
 ```json
 {
@@ -80,29 +113,29 @@ mvnw.cmd spring-boot:run
 }
 ```
 
-Для защищенных endpoints передавай JWT:
+Protected endpoints require:
 
 ```http
 Authorization: Bearer jwt-token
 ```
 
-## Task endpoints
+## Task API
 
-### Получить все задачи текущего пользователя
+### Get Current User Tasks
 
 `GET /api/tasks`
 
-### Получить задачи по статусу
+### Get Tasks By Status
 
 `GET /api/tasks?status=TO_DO`
 
-Доступные статусы:
+Available statuses:
 
 - `TO_DO`
 - `DOING`
 - `DONE`
 
-### Создать задачу
+### Create Task
 
 `POST /api/tasks`
 
@@ -113,9 +146,9 @@ Authorization: Bearer jwt-token
 }
 ```
 
-Новая задача создается со статусом `TO_DO`.
+New tasks are created with status `TO_DO`.
 
-### Обновить задачу
+### Update Task
 
 `PUT /api/tasks/{id}`
 
@@ -127,7 +160,7 @@ Authorization: Bearer jwt-token
 }
 ```
 
-### Изменить только статус
+### Update Task Status
 
 `PATCH /api/tasks/{id}/status`
 
@@ -137,15 +170,15 @@ Authorization: Bearer jwt-token
 }
 ```
 
-### Удалить задачу
+### Delete Task
 
 `DELETE /api/tasks/{id}`
 
-## Audit logs
+## Audit Logs
 
 `GET /api/audit-logs`
 
-Возвращает audit logs текущего пользователя. Логи создаются Kafka consumer после событий:
+Returns audit logs for the current user. Logs are created by the Kafka consumer after task events:
 
 - `TASK_CREATED`
 - `TASK_UPDATED`
@@ -153,26 +186,17 @@ Authorization: Bearer jwt-token
 - `TASK_DELETED`
 - `TASK_COMPLETED`
 
-Проверка Kafka через audit logs:
-
-1. Запусти `docker compose up -d`.
-2. Запусти Spring Boot приложение.
-3. Зарегистрируйся или войди.
-4. Создай задачу через `POST /api/tasks`.
-5. Измени статус через `PATCH /api/tasks/{id}/status`.
-6. Вызови `GET /api/audit-logs`.
-
-Пример audit message:
+Example audit message:
 
 ```text
 Task 5 moved from TO_DO to DOING by user@example.com
 ```
 
-## Конфигурация
+## Configuration
 
-Основные настройки находятся в `src/main/resources/application.yml`.
+Main configuration is in `src/main/resources/application.yml`.
 
-Можно переопределить через переменные окружения:
+Environment variables:
 
 - `SPRING_DATASOURCE_URL`
 - `SPRING_DATASOURCE_USERNAME`
@@ -180,3 +204,14 @@ Task 5 moved from TO_DO to DOING by user@example.com
 - `SPRING_KAFKA_BOOTSTRAP_SERVERS`
 - `JWT_SECRET`
 - `JWT_EXPIRATION_MS`
+
+## Local Verification
+
+The project has been verified with:
+
+```bash
+docker compose up -d
+mvnw.cmd test
+```
+
+The main HTTP flow was also smoke-tested against real PostgreSQL and Kafka: register, login, create task, update task, change status, read audit logs, and delete task.
