@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: taskmanager
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/task_manager}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: task-manager-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.example.taskmanager.kafka
+        spring.json.value.default.type: com.example.taskmanager.kafka.TaskEventDto
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+application:
+  kafka:
+    task-events-topic: task-events
+  security:
+    jwt:
+      secret: ${JWT_SECRET:change-this-secret-to-a-long-random-production-value}
+      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+server:
+  port: 8080
